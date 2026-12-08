@@ -21,11 +21,20 @@ OUT="dist/last30days.skill"
 STAGING=$(mktemp -d "dist/.last30days-skill.XXXXXXXX")
 ARCHIVE="$STAGING/last30days.skill"
 trap 'rm -f -- "$ARCHIVE"; rmdir -- "$STAGING"' EXIT
+# 打包排除项：开发/评测产物（.skillignore 已声明为非运行时），运行时零引用。
+# fork 的中文源模块（weixin/bilibili/crawl4ai_enrich）让包体达到 203，超过 claude.ai 的 200 文件上限
+# （上游基线正好 200、零余量）。移出 3 个 dev/eval 脚本后回到 200：evaluate_search_quality.py 只被
+# 已排除的 verify_v3.py 引用，reddit_canary.py / x_lane_parity.py 无人引用。
+# build-skill.sh 本身留在包内——上游 test_skill_archive_accepts_200_files... 的合成计数依赖它；
+# setup-*.sh 属用户可见安装助手，同样保留。超限仍会硬失败，不会静默产出坏包。
 git archive --format=zip --prefix=last30days/ --output="$ARCHIVE" HEAD:skills/last30days \
   ':(exclude)assets' \
   ':(exclude)scripts/compare.sh' \
   ':(exclude)scripts/verify_v3.py' \
-  ':(exclude,glob)scripts/test[-_]*'
+  ':(exclude,glob)scripts/test[-_]*' \
+  ':(exclude)scripts/evaluate_search_quality.py' \
+  ':(exclude)scripts/reddit_canary.py' \
+  ':(exclude)scripts/x_lane_parity.py'
 
 ENTRIES=$(unzip -Z1 "$ARCHIVE")
 COUNT=$(awk '!/\/$/ { count++ } END { print count + 0 }' <<<"$ENTRIES")
