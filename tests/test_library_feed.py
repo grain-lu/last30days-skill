@@ -102,6 +102,31 @@ def test_atom_is_valid_and_entry_ids_are_stable(tmp_path):
     )
 
 
+def test_atom_drops_xml_invalid_characters_from_saved_reports(tmp_path):
+    memory = tmp_path / "memory"
+    memory.mkdir()
+    (memory / "ai-agents-raw.md").write_text(
+        REPORT.replace("AI agents", "AI\x01 agents")
+        .replace("durable", "dura\ufffeble")
+        .replace("one-shot prompts.", "one-shot\x02 prompts."),
+        encoding="utf-8",
+    )
+    entries, notes = library.scan_library(memory, tmp_path / "briefs")
+    assert notes == []
+    assert "\x02" in entries[0].summary
+
+    root = ET.fromstring(feed.render_atom(entries, library_id="a" * 32))
+    namespace = {"atom": feed.ATOM_NS}
+
+    assert root.find("atom:entry/atom:category", namespace).attrib["term"] == "AI agents"
+    assert root.findtext("atom:entry/atom:title", namespaces=namespace) == (
+        "Agent loops are becoming durable"
+    )
+    assert root.findtext("atom:entry/atom:summary", namespaces=namespace) == (
+        "Teams prefer inspectable loops over one-shot prompts."
+    )
+
+
 def test_atom_ids_are_namespaced_by_persisted_library_id(tmp_path):
     first_memory = tmp_path / "first"
     second_memory = tmp_path / "second"
@@ -779,6 +804,61 @@ def test_scan_library_prefers_finished_brief_over_unsuffixed_raw_and_keeps_clien
     assert "tool use reliability" in public_html
 
 
+def test_library_feed_keeps_raw_report_for_distinct_topic_with_same_slug(tmp_path, monkeypatch):
+    finished = tmp_path / "finished"
+    finished.mkdir()
+    (finished / "c-2026-07-10.md").write_text(
+        "🌐 last30days · C# · Jun 10 to Jul 10, 2026 · v4.5.0\n\n"
+        "C# finished brief headline.\n",
+        encoding="utf-8",
+    )
+    for filename, topic, headline, day in (
+        ("c-raw.md", "C++", "C++ raw report headline", "10"),
+        ("c-raw-2026-07-10.md", "c#", "C# superseded raw headline", "10"),
+        ("c-raw-acme.md", "C#", "C# client raw headline", "10"),
+        ("c-raw-2026-07-09.md", "C#", "C# earlier raw headline", "09"),
+    ):
+        (tmp_path / filename).write_text(
+            REPORT.replace("AI agents", topic)
+            .replace("Agent loops are becoming durable", headline)
+            .replace("2026-07-10", f"2026-07-{day}"),
+            encoding="utf-8",
+        )
+
+    monkeypatch.setattr(cli.env, "get_config", lambda **_kwargs: {})
+    monkeypatch.setattr(
+        sys, "argv", ["last30days.py", "library", "feed", "--save-dir", str(tmp_path)]
+    )
+    with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+        assert cli.main() == 0
+
+    atom = ET.parse(tmp_path / "feed.xml")
+    namespace = {"atom": feed.ATOM_NS}
+    assert {node.text for node in atom.findall("atom:entry/atom:title", namespace)} == {
+        "C++ raw report headline",
+        "C# finished brief headline.",
+        "C# client raw headline",
+        "C# earlier raw headline",
+    }
+
+
+def test_scan_library_does_not_merge_casefolded_topics_with_distinct_slugs(tmp_path):
+    finished = tmp_path / "finished"
+    finished.mkdir()
+    (finished / "masse-2026-07-10.md").write_text(
+        "🌐 last30days · Masse · Jun 10 to Jul 10, 2026 · v4.5.0\n\nMass.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "ma-e-raw.md").write_text(
+        REPORT.replace("AI agents", "Maße"), encoding="utf-8"
+    )
+
+    entries, notes = library.scan_library(tmp_path, tmp_path / "missing-briefings")
+
+    assert notes == []
+    assert {entry.topic for entry in entries} == {"Maße", "Masse"}
+
+
 def test_library_feed_publish_omits_corpus_tainted_finished_brief(tmp_path, monkeypatch):
     memory = tmp_path / "memory"
     finished = memory / "finished"
@@ -870,4 +950,30 @@ Private internal procurement score SECRET_TOKEN_42.
     assert entries[0].slug == "codex-vs-cursor"
 
 
+def test_keep_preferred_breaks_same_microsecond_ties_by_nanoseconds():
+    """Duplicate entries decide by source_mtime_ns when datetimes truncate to the same microsecond."""
 
+    def entry(stem: str, mtime_ns: int) -> library.LibraryEntry:
+        return library.LibraryEntry(
+            slug="topic",
+            topic="Topic",
+            published_date=date(2026, 12, 1),
+            headline="headline",
+            summary="summary",
+            source_path=Path("/tmp") / stem / "same.md",
+            content="content",
+            source_updated_at=datetime(2026, 12, 1, 0, 0, 0, 123456, tzinfo=timezone.utc),
+            source_mtime_ns=mtime_ns,
+            source_size=1,
+        )
+
+    older = entry("older", 1_000_000_000_000_000_000)
+    newer = entry("newer", 1_000_000_000_000_000_500)
+    assert older.entry_id == newer.entry_id
+    assert older.source_updated_at == newer.source_updated_at
+
+    entries: dict[str, library.LibraryEntry] = {}
+    library._keep_preferred(entries, older)
+    library._keep_preferred(entries, newer)
+
+    assert entries[older.entry_id] is newer

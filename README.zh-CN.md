@@ -1,9 +1,9 @@
 # /last30days
 
-[English](README.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [日本語](README.ja.md) | 简体中文 | [العربية](README.ar.md) | [فارسی](README.fa.md) | [Türkçe](README.tr.md)
+[English](README.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [日本語](README.ja.md) | 简体中文 | [العربية](README.ar.md) | [فارسی](README.fa.md) | [Türkçe](README.tr.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [Українська](README.uk.md)
 
 <p align="center">
-  <img src="media/pr-assets/last30days-ad.gif" width="720" alt="last30days——由 AI 智能体驱动、搜索真实用户而非编辑内容的搜索引擎" />
+  <img src="media/pr-assets/last30days-ad.gif" width="720" alt="last30days——排名第一的智能体社交搜索引擎，搜索真实用户而非编辑内容" />
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
   </a>
 </p>
 
-**一个由 AI 智能体驱动的搜索引擎：按赞同票、点赞和真金白银评分，而不是由编辑决定。**
+**排名第一的智能体社交搜索引擎 — 按赞同票、点赞、播放量和真金白银评分，而不是由编辑决定。**
 
 本文档对应当前的 v4 流水线。运行时 Skill 规范位于 [skills/last30days/SKILL.md](skills/last30days/SKILL.md)，最新命令与配置行为以该文件为准。
 
@@ -89,6 +89,8 @@ Google 聚合编辑选出的内容，`/last30days` 搜索真实的人。
 | **Threads** | 后 Twitter 时代的文字内容层，汇集创作者和品牌的讨论。 |
 | **Pinterest** | 视觉发现：围绕产品和创意的 Pin、收藏与评论。 |
 | **小红书（RED）** | 来自中国生活方式、产品和创作者的信号。当本机运行已登录的 x-mcp 浏览器插件或 `xiaohongshu-mcp` 服务时，通过 `--search xhs` 显式启用。 |
+| **Juejin** | 稀土掘金上关于新发布内容的中文开发者文章，按点赞、评论、收藏和浏览量排序。通过 `--search juejin` 或 `INCLUDE_SOURCES=juejin` 按需启用。免费，无需 API 密钥。 |
+| **V2EX** | 中文开发者论坛：热门节点中的主题与回复。通过 `--search v2ex` 或 `INCLUDE_SOURCES=v2ex` 按需启用。免费，无需 API 密钥。 |
 | **Bluesky** | 去中心化的社交内容层，搜索 Twitter 用户迁移后产生的 AT Protocol 帖子。 |
 | **Perplexity** | 受控 Agent API 综合结果、OpenRouter Sonar 回退、原始 Search API 数据和显式 Deep Research。 |
 | **DEV Community（dev.to）** | 通过无需密钥的公共 API 搜索开发者文章和热门评论。通过 `--devto-tags`、`--search devto` 或 `INCLUDE_SOURCES=devto` 按需启用。 |
@@ -322,6 +324,8 @@ skills/last30days/scripts/setup-keychain.sh --delete XAI_API_KEY
 
 **研究文件保存在哪里。** `LAST30DAYS_MEMORY_DIR` 默认指向 `~/Documents/Last30Days/`（Windows：`C:\Users\<you>\Documents\Last30Days\`）。可以在 shell 中把该环境变量设为任意路径，也可以为单次运行传入 `--save-dir <path>`。若需要把渲染结果精确写入某个路径，请使用 `--output <file>`；文件格式由 `--emit` 决定。使用 `--save-suffix=<name>` 可分别保存同一主题的多个版本（例如按客户区分）。每次使用 `--save-dir` 都会生成 `<slug>-raw[-suffix].md`。可选运行 `python3 skills/last30days/scripts/last30days.py --preflight`，在不启动研究的情况下预览计划写入的内容。
 
+**每轮结束后的简报保存。** Claude Code 插件会注册一个 `Stop` 钩子（`.claude-plugin/hooks.json`），在每轮结束后运行 `scripts/capture_brief_hook.py`。它只在本机运行：当一轮以完整的 last30days 简报结束时，它会把副本保存到 `LAST30DAYS_MEMORY_DIR`，其他轮次不写入任何内容。设置 `LAST30DAYS_AUTO_CAPTURE=off` 即可关闭。其他宿主只有在运行 `setup --install-hooks` 后才会安装该钩子。
+
 **面向智能体和工作流的结构化输出。** 让 `/last30days` 输出机器可读的 JSON，即可获得稳定且带版本号的 agent profile。若在脚本或开发中直接调用引擎，可运行 `python3 skills/last30days/scripts/last30days.py "AI coding agents" --emit=json`；只有确实需要未版本化的内部 `Report` 转储时，才添加 `--json-profile=raw`。详见 [JSON 导出字段参考与版本策略](docs/reference/json-export.md)。
 
 **无指定主题的趋势发现。** 输入 `/last30days what's trending in AI agents?`，会得到按排名整理的发现简报，而不是研究一个你已经知道的主题。在智能体宿主上，它会执行由宿主模型评审的三段式流程：模型命名主题、过滤垃圾、判断内容价值并撰写切入角度。在脚本或定时任务中直接调用引擎时，可运行 `python3 skills/last30days/scripts/last30days.py --discover "AI agents"`（单次执行：主题名称由确定性逻辑生成，不含内容角度）；加入 `--emit=json` 可获得带版本号的发现数据契约。发现模式不能与位置参数主题或 `--drill` 同时使用。
@@ -370,7 +374,7 @@ skills/last30days/scripts/setup-keychain.sh --delete XAI_API_KEY
 
 默认情况下，工具完全在本机运行——除了你调用的搜索 API（Reddit、ScrapeCreators 等），不会向外部发送任何数据。
 
-**重排序（Reranking）。** 如果配置了推理提供商（`OPENAI_API_KEY`、`XAI_API_KEY`、`OPENROUTER_API_KEY`、`GOOGLE_API_KEY`、`GEMINI_API_KEY` 或 `GOOGLE_GENAI_API_KEY`），引擎会将研究主题和检索到的内容片段发送给该提供商进行相关性评分。这是可选的：若不设置推理密钥，引擎将使用本地评分模型，不会为重排序发起外部调用。
+**重排序（Reranking）。** 在默认的 `auto` 模式下，引擎会使用可用的凭据选择推理提供商。这包括从 shell 继承的密钥（`OPENAI_API_KEY`、`XAI_API_KEY`、`OPENROUTER_API_KEY`、`GOOGLE_API_KEY`、`GEMINI_API_KEY` 或 `GOOGLE_GENAI_API_KEY`），即使这些密钥是为其他工具设置的。如果选中了某个提供商，引擎会将您的研究主题和初筛后的内容片段发送给该提供商进行相关性评分。当没有可用的推理提供商时，评分会保留在本地。有关选择顺序以及如何保持本地重排序的方法，请参阅 [推理提供商优先级](CONFIGURATION.md#reasoning-provider-priority)。
 
 **本地存储。** 设置 `LAST30DAYS_STORE=1` 后，研究结果会保存到实际使用的保存目录内名为 `research.db` 的本地 SQLite 数据库中（`--save-dir` 优先于 `LAST30DAYS_MEMORY_DIR`）。如果没有使用保存目录，数据库位于 `~/.local/share/last30days/research.db`。启用存储不会将该数据库上传到远程服务。保留期限与清理方法详见 [CONFIGURATION.md](CONFIGURATION.md#--store-flag)，其中包括删除前停止所有使用该数据库的进程。
 

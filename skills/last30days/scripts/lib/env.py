@@ -755,6 +755,13 @@ def get_config(policy: ConfigLoadPolicy | None = None) -> dict[str, Any]:
         ('LAST30DAYS_RERANK_MODEL', None),
         ('LAST30DAYS_X_MODEL', None),
         ('LAST30DAYS_X_BACKEND', None),
+        # Wall-clock budget (seconds) for the X backend chain. Default 90; a
+        # grok call on a subscription account measured 150-170s, so pinning
+        # grok needs a larger budget to return the first call's posts. Read
+        # from the resolved config only (pipeline._x_chain_budget_seconds);
+        # blank/invalid/non-finite/non-positive falls back to 90, values above
+        # 240 clamp to 240 (the default-depth grok per-call ceiling).
+        ('LAST30DAYS_X_BUDGET_SECONDS', None),
         ('LAST30DAYS_REDDIT_BACKEND', None),
         ('LAST30DAYS_YOUTUBE_BACKEND', None),
         # Jobs lane: skip a job listing its site's robots.txt disallows.
@@ -869,6 +876,10 @@ def get_config(policy: ConfigLoadPolicy | None = None) -> dict[str, Any]:
         # TikTok top comments from TikTok's public web endpoint (free, no key):
         # on (default) or off. Off puts comment calls back on ScrapeCreators.
         ('LAST30DAYS_TIKTOK_PUBLIC_COMMENTS', None),
+        # Optional overrides for news-rss-pp-cli (default: google,bing,local and
+        # the CLI's standard store path).
+        ('LAST30DAYS_NEWS_RSS_SOURCES', None),
+        ('LAST30DAYS_NEWS_RSS_DB', None),
         # Truthy -> disable Trustpilot's headless-Chrome WAF-cookie harvest in
         # automated contexts (cron/CI/eval). Read by trustpilot._harvest_allowed.
         ('LAST30DAYS_TRUSTPILOT_NO_BROWSER', None),
@@ -1391,7 +1402,7 @@ REDDIT_COOKIE_DOMAIN = ".reddit.com"
 REDDIT_COOKIE_NAMES = ("reddit_session",)
 # Setup's scan order for the Reddit login: Chrome first, then the rest.
 REDDIT_SETUP_BROWSERS = (
-    "chrome", "brave", "edge", "vivaldi", "opera", "arc", "dia", "chromium", "firefox", "safari",
+    "chrome", "brave", "edge", "vivaldi", "opera", "arc", "dia", "ardia", "chromium", "firefox", "safari",
 )
 
 
@@ -1512,7 +1523,7 @@ def read_reddit_session_cookie(
     return value, "ok"
 
 COOKIE_BROWSER_NAMES = (
-    "firefox", "safari", "chrome", "brave", "edge", "vivaldi", "opera", "arc", "dia", "chromium"
+    "firefox", "safari", "chrome", "brave", "edge", "vivaldi", "opera", "arc", "dia", "ardia", "chromium"
 )
 
 
@@ -2487,6 +2498,8 @@ def _parse_include_sources(config: dict[str, Any]) -> set[str]:
 _EXCLUDE_SOURCE_ALIASES: dict[str, tuple[str, ...]] = {
     'web': ('grounding',),
     'grounding': ('web',),
+    'podcast': ('podcasts',),
+    'podcasts': ('podcast',),
 }
 
 

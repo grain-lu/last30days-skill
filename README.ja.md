@@ -1,9 +1,9 @@
 # /last30days
 
-[English](README.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | 日本語 | [简体中文](README.zh-CN.md) | [العربية](README.ar.md) | [فارسی](README.fa.md) | [Türkçe](README.tr.md)
+[English](README.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | 日本語 | [简体中文](README.zh-CN.md) | [العربية](README.ar.md) | [فارسی](README.fa.md) | [Türkçe](README.tr.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [Українська](README.uk.md)
 
 <p align="center">
-  <img src="media/pr-assets/last30days-ad.gif" width="720" alt="last30days - an AI agent-led search engine that searches people, not editors" />
+  <img src="media/pr-assets/last30days-ad.gif" width="720" alt="last30days - the #1 agentic social search engine that searches people, not editors" />
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
   </a>
 </p>
 
-**編集者ではなく、アップボート・いいね・実際に動いたお金でランク付けする、AIエージェント主導の検索エンジンです。**
+**No.1のエージェント型ソーシャル検索エンジン — 編集者ではなく、アップボート・いいね・再生数・実際に動いたお金でランク付けします。**
 
 このREADMEは現行のv4パイプラインについて説明しています。実行時のスキル仕様は [skills/last30days/SKILL.md](skills/last30days/SKILL.md) にあり、コマンドとセットアップの挙動についてはそちらが最新かつ正式なものです。
 
@@ -86,6 +86,8 @@ CEOと会うとして、直近30日間のツイートと YouTube の文字起こ
 | **Threads** | Twitter 以後のテキストの層。クリエイターやブランドの会話です。 |
 | **Pinterest** | ビジュアル起点の発見。プロダクトやアイデアに対するピン・保存・コメント。 |
 | **Xiaohongshu(RED)** | 中国のライフスタイル・プロダクト・クリエイターのシグナル。ログイン済みの x-mcp ブラウザプラグイン、または `xiaohongshu-mcp` サービスがローカルで動いているときに、`--search xhs` で明示的に指定して使います。 |
+| **Juejin** | リリースされたばかりの話題を扱う中国の開発者記事。いいね・コメント・保存・閲覧数で順位付けします。`--search juejin` または `INCLUDE_SOURCES=juejin` で有効にします。無料で、API キーは不要です。 |
+| **V2EX** | 中国の開発者フォーラム。主要トピックのスレッドと返信を取得します。`--search v2ex` または `INCLUDE_SOURCES=v2ex` で有効にします。無料で、API キーは不要です。 |
 | **Bluesky** | 分散型のソーシャル層。Twitter 以後の移住で生まれた AT Protocol の投稿です。 |
 | **Perplexity** | 制御された Agent API の統合、OpenRouter の Sonar フォールバック、Search API の生の結果、明示的な Deep Research。 |
 | **DEV Community (dev.to)** | 公開 API で開発者の記事とトップコメントを検索します。キーは不要です。`--devto-tags`、`--search devto`、または `INCLUDE_SOURCES=devto` で有効にします。 |
@@ -323,6 +325,8 @@ skills/last30days/scripts/setup-keychain.sh --delete XAI_API_KEY
 
 **調査ファイルの保存先。** `LAST30DAYS_MEMORY_DIR` の既定値は `~/Documents/Last30Days/` です(Windows では `C:\Users\<you>\Documents\Last30Days\`)。変更したい場合は、シェルでこの環境変数に任意のパスを設定するか、実行ごとに `--save-dir <path>` を指定します。レンダリング結果を特定のパスに出力したいときは `--output <file>` を使い、形式は `--emit` で選びます。同じトピックの複数のバリエーションを分けて残したいときは `--save-suffix=<name>` を使ってください(クライアントごとに分ける場合など)。`--save-dir` を付けた実行では `<slug>-raw[-suffix].md` が生成されます。調査を走らせずに書き込み予定を確認するには、任意で `python3 skills/last30days/scripts/last30days.py --preflight` を実行してください。
 
+**ターン後のブリーフ保存。** Claude Code プラグインは `Stop` フック(`.claude-plugin/hooks.json`)を登録し、各ターンの後に `scripts/capture_brief_hook.py` を実行します。処理はローカルで完結します。ターンが完成した last30days ブリーフで終わったときだけ、そのコピーを `LAST30DAYS_MEMORY_DIR` に保存し、それ以外のターンでは何も書き込みません。無効にするには `LAST30DAYS_AUTO_CAPTURE=off` を設定してください。他のホストでは `setup --install-hooks` を実行した場合のみフックが入ります。
+
 **エージェントやワークフロー向けの構造化出力。** `/last30days` に機械可読なJSONを求めると、安定したバージョン付きのエージェント向けプロファイルが返ります。スクリプトや開発でエンジンを直接使う場合は `python3 skills/last30days/scripts/last30days.py "AI coding agents" --emit=json` を実行してください。バージョン管理されていない内部の `Report` のダンプが必要なときだけ `--json-profile=raw` を追加します。[JSONエクスポートのフィールド一覧とバージョニング方針](docs/reference/json-export.md)も参照してください。
 
 **トピックを決めないディスカバリー。** すでに知っているトピックを調べる代わりに、順位付きのディスカバリーブリーフがほしいときは `/last30days what's trending in AI agents?` と尋ねてください。エージェントを備えたホストでは、ホストが判定する3コマンドのプロトコルが走ります(モデルがトピックを挙げ、ノイズを除き、取り上げる価値を採点し、コンテンツの切り口を書きます)。スクリプトや cron でエンジンを直接使う場合は `python3 skills/last30days/scripts/last30days.py --discover "AI agents"` を実行します(単発実行。トピック名は決定論的で、切り口は付きません)。バージョン付きのディスカバリー契約がほしい場合は `--emit=json` を追加してください。ディスカバリーは、位置引数のトピックや `--drill` とは併用できません。
@@ -371,7 +375,7 @@ PRの出し方は [CONTRIBUTING.md](CONTRIBUTING.md)、コミュニティの貢�
 
 デフォルトでは、ツールはすべてあなたのマシン上で動作します。利用する検索API（Reddit、ScrapeCreatorsなど）以外、データは外部に送信されません。
 
-**リランキング。** 推論プロバイダー（`OPENAI_API_KEY`、`XAI_API_KEY`、`OPENROUTER_API_KEY`、`GOOGLE_API_KEY`、`GEMINI_API_KEY`、または `GOOGLE_GENAI_API_KEY`）を設定した場合、エンジンはリリバンスのスコアリングのために研究テーマと取得したコンテンツのスニペットをそのプロバイダーに送信します。これはオプションです：推論キーを設定しない場合、エンジンはローカルスコアリングモデルを使用し、リランキングのための外部呼び出しは行われません。
+**リランキング。** デフォルトの `auto` モードでは、エンジンは利用可能な認証情報を使って推論プロバイダーを選択します。これには、別のツール用に設定されたものを含め、シェルから引き継がれたキー（`OPENAI_API_KEY`、`XAI_API_KEY`、`OPENROUTER_API_KEY`、`GOOGLE_API_KEY`、`GEMINI_API_KEY`、または `GOOGLE_GENAI_API_KEY`）が含まれます。プロバイダーが選択された場合、エンジンは関連性スコア付けのために研究テーマと絞り込んだスニペットをそのプロバイダーへ送信します。利用可能な推論プロバイダーがない場合、スコア付けはローカルに留まります。選択順とリランキングをローカルに保つ方法については、[推論プロバイダーの優先順位](CONFIGURATION.md#reasoning-provider-priority) を参照してください。
 
 **ローカルストレージ。** `LAST30DAYS_STORE=1` を設定すると、結果は使用する保存先ディレクトリ内の `research.db` というローカル SQLite データベースに保存されます（`--save-dir` は `LAST30DAYS_MEMORY_DIR` より優先されます）。保存先ディレクトリを使用しない場合、データベースは `~/.local/share/last30days/research.db` に保存されます。ストレージを有効にしても、そのデータベースがリモートサービスにアップロードされることはありません。保存期間と削除方法、および削除前にデータベースを使用するプロセスを停止する手順は [CONFIGURATION.md](CONFIGURATION.md#--store-flag) を参照してください。
 

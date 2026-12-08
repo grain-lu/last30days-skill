@@ -1,9 +1,9 @@
 # /last30days
 
-[English](README.md) | Français | [Deutsch](README.de.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [العربية](README.ar.md) | [فارسی](README.fa.md) | [Türkçe](README.tr.md)
+[English](README.md) | Français | [Deutsch](README.de.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [العربية](README.ar.md) | [فارسی](README.fa.md) | [Türkçe](README.tr.md) | [Tiếng Việt](README.vi.md) | [Русский](README.ru.md) | [Українська](README.uk.md)
 
 <p align="center">
-  <img src="media/pr-assets/last30days-ad.gif" width="720" alt="last30days - an AI agent-led search engine that searches people, not editors" />
+  <img src="media/pr-assets/last30days-ad.gif" width="720" alt="last30days - the #1 agentic social search engine that searches people, not editors" />
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
   </a>
 </p>
 
-**Un moteur de recherche piloté par un agent IA, qui classe les résultats selon les upvotes, les likes et l'argent réel — pas selon des rédacteurs.**
+**Le moteur de recherche sociale agentique n° 1 — classé par upvotes, likes, vues et argent réel, pas par des rédacteurs.**
 
 Ce README décrit le pipeline v4 actuel. La spécification d'exécution de la skill se trouve dans [skills/last30days/SKILL.md](skills/last30days/SKILL.md), qui fait référence pour le comportement des commandes et de la configuration.
 
@@ -86,6 +86,8 @@ Si vous rencontrez un PDG, avez-vous lu tous ses tweets et toutes ses transcript
 | **Threads** | La couche texte de l'après-Twitter. Les conversations des créateurs et des marques. |
 | **Pinterest** | La découverte visuelle. Épingles, enregistrements et commentaires sur des produits et des idées. |
 | **Xiaohongshu (RED)** | Les signaux chinois sur le lifestyle, les produits et les créateurs. À demander explicitement avec `--search xhs` quand un plugin de navigateur x-mcp connecté ou un service `xiaohongshu-mcp` tourne en local. |
+| **Juejin** | Articles de développeurs chinois sur ce qui vient de sortir, classés par likes, commentaires, sauvegardes et vues. Activation avec `--search juejin` ou `INCLUDE_SOURCES=juejin`. Gratuit, sans clé d'API. |
+| **V2EX** | Le forum chinois des développeurs : fils et réponses des sujets phares. Activation avec `--search v2ex` ou `INCLUDE_SOURCES=v2ex`. Gratuit, sans clé d'API. |
 | **Bluesky** | La couche sociale décentralisée. Les posts AT Protocol issus de la migration post-Twitter. |
 | **Perplexity** | Une synthèse contrôlée avec l’Agent API, un repli Sonar via OpenRouter, les résultats bruts de la Search API et Deep Research explicite. |
 | **DEV Community (dev.to)** | Articles de développeurs et meilleurs commentaires via l'API publique, sans clé. Activation avec `--devto-tags`, `--search devto` ou `INCLUDE_SOURCES=devto`. |
@@ -324,6 +326,8 @@ Deux choses que vous voudrez sans doute savoir dès le premier jour :
 
 **Où sont enregistrés les fichiers de recherche.** `LAST30DAYS_MEMORY_DIR` vaut par défaut `~/Documents/Last30Days/` (sous Windows : `C:\Users\<you>\Documents\Last30Days\`). Redéfinissez cette variable d'environnement dans votre shell pour pointer ailleurs, ou passez `--save-dir <path>` sur une exécution. Utilisez `--output <file>` quand vous voulez le résultat rendu à un chemin précis, dans le format choisi par `--emit`. Utilisez `--save-suffix=<name>` pour garder séparées plusieurs variantes d'un même sujet (par client, par exemple). Chaque exécution avec `--save-dir` produit `<slug>-raw[-suffix].md`. Vous pouvez lancer `python3 skills/last30days/scripts/last30days.py --preflight` pour vérifier les écritures prévues sans lancer de recherche.
 
+**Capture des briefs après chaque tour.** Le plugin Claude Code enregistre un hook `Stop` (`.claude-plugin/hooks.json`) qui lance `scripts/capture_brief_hook.py` après chaque tour. Il reste sur votre machine : quand un tour se termine par un brief last30days complet, il en enregistre une copie dans `LAST30DAYS_MEMORY_DIR`, et il n'écrit rien lors des autres tours. Définissez `LAST30DAYS_AUTO_CAPTURE=off` pour le désactiver. Les autres hôtes n'ont ce hook que si vous lancez `setup --install-hooks`.
+
 **Sortie structurée pour les agents et les workflows.** Demandez à `/last30days` du JSON exploitable par une machine pour obtenir le profil d'agent stable et versionné. Pour un usage direct du moteur en script ou en développement, lancez `python3 skills/last30days/scripts/last30days.py "AI coding agents" --emit=json` ; n'ajoutez `--json-profile=raw` que si vous avez besoin du dump interne non versionné de `Report`. Voir la [référence des champs de l'export JSON et la politique de versionnement](docs/reference/json-export.md).
 
 **Découverte sans sujet imposé.** Demandez `/last30days what's trending in AI agents?` pour obtenir un brief de découverte classé, au lieu de rechercher un sujet que vous connaissez déjà. Sur un hôte agentique, cela déclenche le protocole en trois commandes arbitré par l'hôte (le modèle propose les sujets, écarte le bruit, note leur intérêt et rédige les angles éditoriaux). Pour un usage direct du moteur en script ou en cron, lancez `python3 skills/last30days/scripts/last30days.py --discover "AI agents"` (en une passe : noms de sujets déterministes, sans angles) ; ajoutez `--emit=json` pour le contrat de découverte versionné. La découverte est incompatible avec un sujet positionnel et avec `--drill`.
@@ -372,7 +376,7 @@ Voir [CONTRIBUTING.md](CONTRIBUTING.md) pour ouvrir une PR, [CONTRIBUTORS.md](CO
 
 Par défaut, l'outil fonctionne entièrement sur votre machine — aucune donnée ne quitte votre appareil, sauf vers les API de recherche que vous appelez (Reddit, ScrapeCreators, etc.).
 
-**Reclassement (reranking).** Si vous configurez un fournisseur de raisonnement (`OPENAI_API_KEY`, `XAI_API_KEY`, `OPENROUTER_API_KEY`, `GOOGLE_API_KEY`, `GEMINI_API_KEY` ou `GOOGLE_GENAI_API_KEY`), le moteur envoie votre sujet de recherche et des extraits de contenu récupérés à ce fournisseur pour le scoring de pertinence. C'est optionnel : sans clé de raisonnement, le moteur utilise un modèle de scoring local et aucun appel externe n'est effectué pour le reclassement.
+**Reclassement (reranking).** En mode `auto` par défaut, le moteur utilise les identifiants disponibles pour sélectionner un fournisseur de raisonnement. Cela inclut les clés héritées de votre shell (`OPENAI_API_KEY`, `XAI_API_KEY`, `OPENROUTER_API_KEY`, `GOOGLE_API_KEY`, `GEMINI_API_KEY` ou `GOOGLE_GENAI_API_KEY`), y compris celles configurées pour un autre outil. Si un fournisseur est sélectionné, le moteur lui envoie votre sujet de recherche et les extraits présélectionnés pour le scoring de pertinence. Lorsqu'aucun fournisseur de raisonnement n'est disponible, le scoring reste local. Consultez [la priorité des fournisseurs de raisonnement](CONFIGURATION.md#reasoning-provider-priority) pour l'ordre de sélection et la façon de garder le reclassement local.
 
 **Stockage local.** Avec `LAST30DAYS_STORE=1`, les résultats sont enregistrés dans une base SQLite locale nommée `research.db`, dans le répertoire de sauvegarde utilisé (`--save-dir` prend le pas sur `LAST30DAYS_MEMORY_DIR`). Si aucun répertoire de sauvegarde n'est utilisé, la base se trouve dans `~/.local/share/last30days/research.db`. Activer le stockage n'envoie pas sa base de données à un service distant. Consultez [CONFIGURATION.md](CONFIGURATION.md#--store-flag) pour les détails de conservation et les instructions de purge, notamment l'arrêt des processus qui utilisent la base avant sa suppression.
 
