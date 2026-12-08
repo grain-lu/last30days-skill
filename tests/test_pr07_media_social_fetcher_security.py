@@ -954,7 +954,13 @@ class TestHigh176TranscribeHardening:
             upstream_srv.close()
             thread.join(2)
 
-    def test_media_proxy_blocks_http_and_connect_ssrf_and_redirects(self) -> None:
+    def test_media_proxy_blocks_http_and_connect_ssrf_and_redirects(self, monkeypatch) -> None:
+        # 本测试要求 loopback 重定向目标必须经过显式测试代理（被拦成 403）。
+        # macOS 上 urllib.request.proxy_bypass 在「环境无 *_proxy 变量」时改读系统代理设置
+        # （scutil 的 ExceptionsList 常含 127.*/localhost），在「有变量」时读 no_proxy，
+        # 两种情况都会让 loopback 被 bypass 而直连 → 期望 403 实得 200。
+        # 直接钉死 proxy_bypass，让断言只取决于被测代码，不取决于宿主代理配置。
+        monkeypatch.setattr(urllib.request, "proxy_bypass", lambda host: False)
         secret_hits: list[str] = []
 
         class SecretHandler(BaseHTTPRequestHandler):
