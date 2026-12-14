@@ -34,6 +34,10 @@ def build() -> None:
                 ":(exclude)scripts/evaluate_search_quality.py",
                 ":(exclude)scripts/reddit_canary.py", ":(exclude)scripts/verify_v3.py",
                 ":(exclude)scripts/x_lane_parity.py", ":(exclude,glob)scripts/test[-_]*",
+                # fork 本地：`.skillignore` 是 Hermes 安装期扫描/仓库根打包的排除清单，
+                # 装进 .skill 包里运行时零引用（仓库根另有一份同名文件负责扫描）。
+                # 上游基线 197 + fork 三个中文源模块 = 正好 200、零余量，排掉它留 1 个文件余量。
+                ":(exclude).skillignore",
             ],
             cwd=ROOT, check=True,
         )
