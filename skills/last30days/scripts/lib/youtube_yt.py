@@ -2805,6 +2805,7 @@ TRANSCRIPTAPI_BASE = "https://transcriptapi.com/api/v2/youtube"
 
 _TA_KEY_RESOLVED = False
 _TA_KEY_CACHE = ""
+_TA_KEY_LOCK = threading.Lock()
 
 
 def _ta_key() -> str:
@@ -2817,12 +2818,17 @@ def _ta_key() -> str:
     """
     global _TA_KEY_CACHE, _TA_KEY_RESOLVED
     if not _TA_KEY_RESOLVED:
-        # Deferred import: env.py imports this module lazily, so importing
-        # it at module load here would be circular.
-        from .env import get_config
-        key = str(get_config().get("TRANSCRIPT_API_KEY") or "").strip()
-        _TA_KEY_CACHE = key
-        _TA_KEY_RESOLVED = True
+        # Parallel transcript workers hit this at the same time on the first
+        # video; without the lock every one of them pays for get_config (and
+        # any Keychain prompt it triggers). Double-checked under the lock.
+        with _TA_KEY_LOCK:
+            if not _TA_KEY_RESOLVED:
+                # Deferred import: env.py imports this module lazily, so importing
+                # it at module load here would be circular.
+                from .env import get_config
+                key = str(get_config().get("TRANSCRIPT_API_KEY") or "").strip()
+                _TA_KEY_CACHE = key
+                _TA_KEY_RESOLVED = True
     return _TA_KEY_CACHE
 
 
@@ -2862,9 +2868,10 @@ def _ta_fetch_transcript(video_id: str) -> Optional[str]:
         return None
 
     text = _clean_vtt(text)
-    words = text.split()
-    if len(words) > TRANSCRIPT_MAX_WORDS:
-        text = " ".join(words[:TRANSCRIPT_MAX_WORDS]) + "..."
+    # 截断统一走 captions.limit_words（上游 #1820 起主路径与 SC 兜底都用它，按 CJK
+    # 字/词边界计数）。旧的 `split()` 截断对无空格的中文整段只有 1 个「词」，等于不截断，
+    # 会把超长中文字幕原样返回。
+    text = captions.limit_words(text, TRANSCRIPT_MAX_WORDS)
     return text if text.strip() else None
 
 # Backward-compat alias: internal call sites predate the public name.
