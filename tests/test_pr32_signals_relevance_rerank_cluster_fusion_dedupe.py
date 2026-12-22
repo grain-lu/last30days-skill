@@ -137,8 +137,7 @@ def _candidate(
 
 class TestHigh097EngagementMonotonicity:
     def test_every_scored_source_has_explicit_engagement_formula(self):
-        # bilibili(fork 本地中文源)与 youtube 同走 _youtube_engagement 显式公式
-        custom_sources = {"reddit", "youtube", "bilibili", "podcasts", "tiktok", "instagram", "digg"}
+        custom_sources = {"reddit", "youtube", "podcasts", "tiktok", "instagram", "digg"}
         missing = [
             src for src in signals._ENGAGEMENT_LOG_REFERENCE
             if src not in custom_sources and src not in signals.ENGAGEMENT_WEIGHTS

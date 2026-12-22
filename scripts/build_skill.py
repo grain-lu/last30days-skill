@@ -29,7 +29,13 @@ def build() -> None:
             [
                 "git", "-c", "core.autocrlf=input", "archive", "--format=zip", "--prefix=last30days/",
                 f"--output={archive}", "HEAD:skills/last30days",
-                ":(exclude)assets", ":(exclude)agents",
+                ":(exclude)assets", ":(exclude)agents", ":(exclude).skillignore",
+                # Empty TypeScript output with no runtime imports.
+                ":(exclude)scripts/lib/vendor/bird-search/lib/twitter-client-types.js",
+                # Dead vendor export: zero imports anywhere in the skill or repo.
+                # fork 补偿：weixin 已并入 juejin.py（-1），crawl4ai_enrich 留包（+1），
+                # 排掉这个死文件使打包正好回到 200。
+                ":(exclude)scripts/lib/vendor/bird-search/lib/paginate-cursor.js",
                 ":(exclude)scripts/build-skill.sh", ":(exclude)scripts/compare.sh",
                 ":(exclude)scripts/evaluate_search_quality.py",
                 ":(exclude)scripts/reddit_canary.py", ":(exclude)scripts/verify_v3.py",

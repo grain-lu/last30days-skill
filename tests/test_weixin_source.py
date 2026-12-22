@@ -5,7 +5,7 @@ from __future__ import annotations
 from unittest import mock
 
 import last30days as cli
-from lib import pipeline, weixin
+from lib import juejin as weixin, pipeline
 
 
 SOGOU_HTML = """
